@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<title>Stateless Forwarding Network Simulator</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+</head>
+
+<body>
+
+<div class="container py-4">
+
+<h1 class="text-center mb-4 title">
+Stateless Packet Forwarding Simulator
+</h1>
+
+<div class="row">
+
+<!-- INPUT PANEL -->
+<div class="col-md-4">
+
+<div class="card shadow">
+
+<div class="card-body">
+
+<h4>Network Input</h4>
+
+<label class="form-label">Graph (JSON)</label>
+
+<textarea id="graph" class="form-control">
+{
+"A":["B","C"],
+"B":["A","D","E"],
+"C":["A","F"],
+"D":["B"],
+"E":["B","F"],
+"F":["C","E"]
+}
+</textarea>
+
+<label class="form-label mt-3">Source Node</label>
+<input id="source" class="form-control" value="A">
+
+<label class="form-label mt-3">Destinations</label>
+<input id="dest" class="form-control" value="D,F">
+
+<button class="btn btn-primary w-100 mt-3" onclick="runSimulation()">
+Run Simulation
+</button>
+
+</div>
+</div>
+
+</div>
+
+
+<!-- NETWORK GRAPH -->
+<div class="col-md-8">
+
+<div class="card shadow">
+
+<div class="card-body">
+
+<h4>Network Graph</h4>
+
+<div id="network"></div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+
+<!-- OUTPUT LOG -->
+<div class="card shadow mt-4">
+
+<div class="card-body">
+
+<h4>Packet Movement Log</h4>
+
+<pre id="output"></pre>
+
+</div>
+
+</div>
+
+</div>
+
+
+<script>
+
+let network
+
+function drawGraph(graph){
+
+const nodes=[]
+const edges=[]
+
+for(let node in graph){
+
+nodes.push({id:node,label:node})
+
+graph[node].forEach(n=>{
+
+edges.push({from:node,to:n})
+
+})
+
+}
+
+const container=document.getElementById("network")
+
+const data={
+nodes:new vis.DataSet(nodes),
+edges:new vis.DataSet(edges)
+}
+
+const options={
+physics:{enabled:true},
+nodes:{
+shape:"dot",
+size:20,
+font:{size:18}
+},
+edges:{
+arrows:"to"
+}
+}
+
+network=new vis.Network(container,data,options)
+
+}
+
+
+
+async function runSimulation(){
+
+const graph=JSON.parse(document.getElementById("graph").value)
+
+const source=document.getElementById("source").value
+
+const destinations=document.getElementById("dest").value.split(",")
+
+drawGraph(graph)
+
+const res=await fetch("/run",{
+
+method:"POST",
+
+headers:{
+"Content-Type":"application/json"
+},
+
+body:JSON.stringify({
+graph:graph,
+source:source,
+destinations:destinations
+})
+
+})
+
+const data=await res.json()
+
+let text=""
+
+data.forEach((step,i)=>{
+
+text+="Step "+(i+1)+"\n"
+
+text+="Link Traversed: "+step.link+"\n"
+
+text+="Header: "+JSON.stringify(step.header)+"\n\n"
+
+})
+
+document.getElementById("output").textContent=text
+
+}
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,19 @@
+module Main where
+
+safeDiv :: (Eq a, Fractional a) => a -> a -> Maybe a
+safeDiv _ 0 = Nothing
+safeDiv x y = Just (x / y)
+
+main :: IO ()
+main = do
+    putStrLn "Enter numerator:"
+    numStr <- getLine
+    putStrLn "Enter denominator:"
+    denStr <- getLine
+
+    let n = read numStr :: Double
+        d = read denStr :: Double
+
+    case safeDiv n d of
+        Nothing  -> putStrLn "Division by zero!"
+        Just res -> putStrLn ("Result: " ++ show res)
